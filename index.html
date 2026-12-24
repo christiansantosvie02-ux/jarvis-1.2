@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+<style>
+  body { margin:0; background:#030508; color:#D9F9FF; font-family: Consolas, monospace; display:flex; flex-direction:column; height:100vh; }
+  header { padding:12px 20px; border-bottom:1px solid #00F3FF55; color:#00F3FF; letter-spacing:3px; }
+  #login, #chat { padding:20px; }
+  #chat { display:none; flex:1; flex-direction:column; min-height:0; }
+  input, textarea, button { background:#0a1218; color:#D9F9FF; border:1px solid #00F3FF55; padding:10px; font-family:inherit; }
+  button { color:#00F3FF; cursor:pointer; }
+  button:hover { border-color:#00F3FF; }
+  #log { flex:1; overflow-y:auto; padding:10px 0; white-space:pre-wrap; }
+  .user { color:#087DFF; }
+  .ai { color:#D9F9FF; }
+  .erro { color:#FF0055; }
+  #entrada { display:flex; gap:8px; }
+  #entrada textarea { flex:1; }
+</style>
+</head>
+<body>
+<header>J.A.R.V.I.S.</header>
+
+<div id="login">
+  <p>Entre com seu e-mail e senha do Supabase:</p>
+  <input id="email" type="email" placeholder="e-mail"><br><br>
+  <input id="senha" type="password" placeholder="senha"><br><br>
+  <button id="btn-entrar">Entrar</button>
+  <p id="erro-login" class="erro"></p>
+</div>
+
+<div id="chat">
+  <div id="log"></div>
+  <div id="entrada">
+    <textarea id="mensagem" rows="2" placeholder="Fale com o J.A.R.V.I.S. (Enter envia)"></textarea>
+    <button id="btn-microfone" title="Falar">Falar</button>
+    <button id="btn-enviar">Enviar</button>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://rpfakvtncffwgrurhpyh.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_NNhnt0niRuNdKRpCCvRKwA_X7yt2OjQ';
+
+  let token = null;
+
+  async function entrar() {
+    const email = document.getElementById('email').value.trim();
+    const senha = document.getElementById('senha').value;
+    const erro = document.getElementById('erro-login');
+    erro.textContent = '';
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: senha }),
+    });
+    const data = await r.json();
+    if (!r.ok || !data.access_token) {
+      erro.textContent = 'Nao foi possivel entrar. Confira e-mail e senha.';
+      return;
+    }
+    token = data.access_token;
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('chat').style.display = 'flex';
+    adicionar('J.A.R.V.I.S. online, senhor.', 'ai');
+  }
+
+  function adicionar(texto, classe) {
+    const div = document.createElement('div');
+    div.className = classe;
+    div.textContent = texto;
+    const log = document.getElementById('log');
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  // ---- VOZ: fala -> texto (reconhecimento) e texto -> fala (sintese) ----
+  const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let ouvindo = false;
+
+  function falar(texto) {
+    if (!('speechSynthesis' in window) || !texto) return;
+    const fala = new SpeechSynthesisUtterance(texto);
+    fala.lang = 'pt-BR';
+    fala.rate = 1.0;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(fala);
+  }
+
+  function alternarMicrofone() {
+    if (!Reconhecimento) {
+      adicionar('Seu navegador nao suporta voz. Use o Chrome ou o Edge.', 'erro');
+      return;
+    }
+    if (ouvindo) return;
+    const rec = new Reconhecimento();
+    rec.lang = 'pt-BR';
+    rec.continuous = false;
+    rec.interimResults = false;
+    ouvindo = true;
+    document.getElementById('btn-microfone').textContent = 'Ouvindo...';
+    rec.onresult = (evento) => {
+      document.getElementById('mensagem').value = evento.results[0][0].transcript;
+      enviar();
+    };
+    rec.onend = () => {
+      ouvindo = false;
+      document.getElementById('btn-microfone').textContent = 'Falar';
+    };
+    rec.onerror = () => {
+      ouvindo = false;
+      document.getElementById('btn-microfone').textContent = 'Falar';
+      adicionar('Nao consegui ouvir. Verifique a permissao do microfone.', 'erro');
+    };
+    rec.start();
+  }
+  // ---- fim da voz ----
+
+  async function enviar() {
+    const campo = document.getElementById('mensagem');
+    const texto = campo.value.trim();
+    if (!texto || !token) return;
+    campo.value = '';
+    adicionar('Senhor: ' + texto, 'user');
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/jarvis-chat`, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'apikey': SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: texto }),
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        adicionar('Erro: ' + (data.error || r.status), 'erro');
+      } else {
+        adicionar(data.reply || '(sem resposta)', 'ai');
+        falar(data.reply || '');
+      }
+    } catch (e) {
+      adicionar('Nao consegui falar com o servidor.', 'erro');
+    }
+  }
+
+  document.getElementById('btn-entrar').onclick = entrar;
+  document.getElementById('btn-enviar').onclick = enviar;
+  document.getElementById('btn-microfone').onclick = alternarMicrofone;
+  document.getElementById('mensagem').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
+  });
+</script>
+</body>
+</html>
