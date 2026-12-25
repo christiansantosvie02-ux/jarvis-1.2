@@ -5,38 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>J.A.R.V.I.S.</title>
 <style>
-  body { margin:0; background:#030508; color:#D9F9FF; font-family: Consolas, monospace; display:flex; flex-direction:column; height:100vh; }
-  header { padding:12px 20px; border-bottom:1px solid #00F3FF55; color:#00F3FF; letter-spacing:3px; }
+  :root { --cy:#00F3FF; --bl:#087DFF; --mg:#FF0055; --tx:#D9F9FF; --mu:#5F7F9A; --bg:#030508; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background: radial-gradient(ellipse at 50% 30%, #06141f 0%, var(--bg) 70%); color:var(--tx); font-family: Consolas, monospace; display:flex; flex-direction:column; overflow:hidden; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; background: repeating-linear-gradient(0deg, rgba(0,243,255,.035) 0 1px, transparent 1px 3px); z-index:5; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; border-bottom:1px solid #00F3FF55; color:var(--cy); letter-spacing:3px; }
+  header #status { font-size:11px; color:var(--mu); letter-spacing:1px; }
   #login, #chat { padding:20px; }
-  #chat { display:none; flex:1; flex-direction:column; min-height:0; }
-  input, textarea, button { background:#0a1218; color:#D9F9FF; border:1px solid #00F3FF55; padding:10px; font-family:inherit; }
-  button { color:#00F3FF; cursor:pointer; }
-  button:hover { border-color:#00F3FF; }
-  #log { flex:1; overflow-y:auto; padding:10px 0; white-space:pre-wrap; }
-  .user { color:#087DFF; }
-  .ai { color:#D9F9FF; }
-  .erro { color:#FF0055; }
-  #entrada { display:flex; gap:8px; }
-  #entrada textarea { flex:1; }
+  #login { display:flex; flex-direction:column; align-items:center; gap:14px; margin-top:6vh; }
+  .core { position:relative; width:150px; height:150px; }
+  .core i { position:absolute; inset:0; border-radius:50%; border:2px solid transparent; border-top-color:var(--cy); border-bottom-color:var(--bl); box-shadow:0 0 16px rgba(0,243,255,.4); animation:spin 6s linear infinite; }
+  .core i:nth-child(2) { inset:18px; border-top-color:var(--bl); border-bottom-color:var(--cy); animation-duration:4s; animation-direction:reverse; }
+  .core i:nth-child(3) { inset:38px; border:1px dashed rgba(0,243,255,.5); animation-duration:9s; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .panel { width:min(420px, 92vw); padding:22px; border:1px solid rgba(0,243,255,.45); border-radius:22px; background:rgba(6,22,42,.7); box-shadow:0 0 30px rgba(0,243,255,.15), inset 0 0 20px rgba(0,243,255,.06); }
+  .campo { position:relative; margin-bottom:12px; }
+  .campo label { display:block; font-size:10px; letter-spacing:2px; color:var(--mu); margin-bottom:6px; }
+  input, textarea { width:100%; background:rgba(0,0,0,.5); border:1px solid #1d4a5c; color:var(--tx); padding:11px 12px; font-family:inherit; outline:none; border-radius:10px; }
+  input:focus, textarea:focus { border-color:var(--cy); box-shadow:0 0 12px rgba(0,243,255,.35); }
+  button { background:transparent; border:1px solid var(--cy); color:var(--cy); padding:11px 16px; font-family:inherit; letter-spacing:2px; cursor:pointer; border-radius:10px; transition: background .2s, box-shadow .2s; }
+  button:hover:not(:disabled) { background:rgba(0,243,255,.12); box-shadow:0 0 14px rgba(0,243,255,.35); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  #erro-login { color:var(--mg); min-height:18px; font-size:12px; margin:8px 0 0; }
+  #chat { flex:1; display:none; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow-y:auto; padding:10px 0; white-space:pre-wrap; word-wrap:break-word; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:86%; padding:9px 12px; border:1px solid #17475a; border-radius:12px; }
+  .msg.user { align-self:flex-end; background:rgba(8,125,255,.12); border-color:var(--bl); }
+  .msg.ai { align-self:flex-start; background:rgba(0,243,255,.06); }
+  .msg.erro { border-color:var(--mg); color:#ff9bb7; }
+  #entrada { position:relative; display:flex; gap:10px; align-items:flex-end; padding:12px; border:1px solid rgba(0,243,255,.4); border-radius:16px; background:rgba(4,18,30,.75); box-shadow:0 0 22px rgba(0,243,255,.14), inset 0 0 14px rgba(0,243,255,.05); }
+  #entrada::before { content:""; position:absolute; top:-1px; left:20px; right:20px; height:2px; background:linear-gradient(90deg, transparent, var(--cy), transparent); animation:scan 3s ease-in-out infinite; }
+  @keyframes scan { 0%,100% { opacity:.2; } 50% { opacity:1; } }
+  #entrada textarea { flex:1; resize:none; height:52px; background:transparent; border:none; box-shadow:none; padding:8px 4px; }
+  #entrada textarea:focus { box-shadow:none; }
+  #entrada textarea::placeholder { color:#4f7c8a; letter-spacing:1px; }
+  #entrada button { white-space:nowrap; }
+  #hint { font-size:10px; color:var(--mu); letter-spacing:1px; margin-top:6px; text-align:right; }
 </style>
 </head>
 <body>
-<header>J.A.R.V.I.S.</header>
+<header>
+  <span>J.A.R.V.I.S.</span>
+  <span id="status">SISTEMA ONLINE</span>
+</header>
 
 <div id="login">
-  <p>Entre com seu e-mail e senha do Supabase:</p>
-  <input id="email" type="email" placeholder="e-mail"><br><br>
-  <input id="senha" type="password" placeholder="senha"><br><br>
-  <button id="btn-entrar">Entrar</button>
-  <p id="erro-login" class="erro"></p>
+  <div class="core"><i></i><i></i><i></i></div>
+  <div class="panel">
+    <p style="font-size:12px; color:var(--mu); margin:0 0 14px;">Identifique-se para continuar</p>
+    <div class="campo"><label for="email">E-MAIL</label><input id="email" type="email"></div>
+    <div class="campo"><label for="senha">SENHA</label><input id="senha" type="password"></div>
+    <button id="btn-entrar" style="width:100%;">ENTRAR</button>
+    <p id="erro-login"></p>
+  </div>
 </div>
 
 <div id="chat">
   <div id="log"></div>
   <div id="entrada">
-    <textarea id="mensagem" rows="2" placeholder="Fale com o J.A.R.V.I.S. (Enter envia)"></textarea>
-    <button id="btn-enviar">Enviar</button>
+    <textarea id="mensagem" placeholder="> Digite seu comando (Enter envia)"></textarea>
+    <button id="btn-enviar">ENVIAR</button>
   </div>
+  <div id="hint">SHIFT + ENTER PARA NOVA LINHA</div>
 </div>
 
 <script>
@@ -65,12 +96,13 @@
     token = data.access_token;
     document.getElementById('login').style.display = 'none';
     document.getElementById('chat').style.display = 'flex';
+    document.getElementById('status').textContent = 'CONECTADO';
     adicionar('J.A.R.V.I.S. online, senhor.', 'ai');
   }
 
   function adicionar(texto, classe) {
     const div = document.createElement('div');
-    div.className = classe;
+    div.className = 'msg ' + classe;
     div.textContent = texto; // textContent: nunca interpreta HTML
     const log = document.getElementById('log');
     log.appendChild(div);
