@@ -1,306 +1,114 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>J.A.R.V.I.S.</title>
 <style>
-:root{--bg:#020a14;--cy:#3fb6ff;--bl:#0a5ccc;--mg:#ff0055;--tx:#d4ecff;--mu:#5f7f9a;--pn:rgba(6,22,42,.78)}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:radial-gradient(ellipse at 50% 40%,#06121c 0%,var(--bg) 70%);color:var(--tx);font:14px/1.45 ui-monospace,Consolas,monospace;overflow:hidden}
-#login{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(circle at 50% 45%,#0a2540 0%,var(--bg) 70%);overflow:hidden}
-#login .ring{position:relative;width:260px;height:260px;margin:0 auto 18px}
-#login .ring i{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--cy);border-bottom-color:var(--bl);box-shadow:0 0 18px rgba(63,182,255,.45);animation:spin 6s linear infinite}
-#login .ring i:nth-child(2){inset:22px;border-top-color:var(--bl);border-bottom-color:var(--cy);animation-duration:4s;animation-direction:reverse}
-#login .ring i:nth-child(3){inset:44px;border:1px dashed rgba(63,182,255,.55);animation-duration:9s}
-#login .ring b{position:absolute;inset:0;display:grid;place-items:center;color:var(--cy);letter-spacing:.35em;font-size:14px;text-shadow:0 0 12px var(--cy)}
-#login form{width:min(340px,90vw);padding:26px;border:1px solid rgba(63,182,255,.45);border-radius:28px;background:var(--pn);box-shadow:0 0 36px rgba(63,182,255,.22),inset 0 0 24px rgba(63,182,255,.08);backdrop-filter:blur(6px)}
-#login h1{margin:0 0 4px;letter-spacing:.3em;color:var(--cy);font-size:20px}
-#login p{margin:0 0 16px;color:var(--mu);font-size:12px}
-input,textarea{width:100%;background:rgba(0,0,0,.45);border:1px solid #1d4a5c;color:var(--tx);padding:10px;font:inherit;outline:none}
-input:focus,textarea:focus{border-color:var(--cy);box-shadow:0 0 10px rgba(0,243,255,.3)}
-button{background:transparent;border:1px solid var(--cy);color:var(--cy);padding:10px 14px;font:inherit;letter-spacing:.12em;cursor:pointer}
-button:hover:not(:disabled){background:rgba(0,243,255,.12)}
-button:disabled{opacity:.45;cursor:not-allowed}
-#err{color:var(--mg);min-height:18px;font-size:12px;margin-top:8px}
-#app{display:grid;grid-template-columns:260px 1fr 270px;grid-template-rows:48px 1fr 24px;height:100%;gap:10px;padding:10px}
-header{grid-column:1/4;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #123646;padding:0 6px}
-header b{letter-spacing:.35em;color:var(--cy)}
-.panel{background:var(--pn);border:1px solid rgba(63,182,255,.3);border-radius:22px;box-shadow:0 0 24px rgba(63,182,255,.12),inset 0 0 18px rgba(63,182,255,.06);padding:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
-.panel h2{margin:0 0 8px;font-size:11px;letter-spacing:.22em;color:var(--bl);font-weight:400}
-#left{grid-row:2}#mid{grid-row:2;display:flex;flex-direction:column;gap:10px;min-height:0}#right{grid-row:2}
-footer{grid-column:1/4;color:var(--mu);font-size:11px;display:flex;justify-content:space-between}
-#convs{overflow:auto;flex:1}
-.conv{padding:7px 8px;border-left:2px solid transparent;color:var(--mu);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.conv:hover,.conv.on{color:var(--tx);border-left-color:var(--cy);background:rgba(0,243,255,.06)}
-#core{height:210px;display:grid;place-items:center;flex:none}
-#reactor{width:190px;height:190px;position:relative}
-#reactor svg{position:absolute;inset:0;width:100%;height:100%}
-.r1{animation:spin 24s linear infinite}.r2{animation:spin 16s linear infinite reverse}.r3{animation:spin 10s linear infinite}
-#reactor .dot{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(circle,#eaffff 0,var(--cy) 40%,transparent 72%);animation:pulse 3.2s ease-in-out infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{50%{transform:scale(1.18);opacity:.8}}
-body[data-state=thinking] .r1{animation-duration:6s}body[data-state=thinking] .r2{animation-duration:4s}body[data-state=thinking] .r3{animation-duration:2.5s}
-body[data-state=error] #reactor{filter:hue-rotate(150deg) saturate(2)}
-#stateTxt{text-align:center;font-size:11px;letter-spacing:.3em;color:var(--cy);margin-top:4px}
-#chat{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
-.msg{max-width:86%;padding:8px 11px;border:1px solid #17475a;white-space:pre-wrap;word-wrap:break-word}
-.msg.user{align-self:flex-end;background:rgba(8,125,255,.12);border-color:var(--bl)}
-.msg.assistant{align-self:flex-start;background:rgba(0,243,255,.06)}
-.msg.err{border-color:var(--mg);color:#ff9bb7}
-.msg small{display:block;color:var(--mu);font-size:10px;margin-top:4px}
-#inp{display:flex;gap:8px;flex:none}
-#inp textarea{resize:none;height:44px;margin:0}
-.stat{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted #123646}
-.stat span:last-child{color:var(--cy)}
-#term{flex:1;overflow:auto;font-size:11px;color:#8fb7c4}
-#term div{margin-bottom:3px}#term .e{color:var(--mg)}#term .k{color:var(--cy)}
-@media(max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:48px auto 1fr auto 24px;overflow:auto}header,footer{grid-column:1}#left,#mid,#right{grid-row:auto}body{overflow:auto}#mid{min-height:70vh}}
+  body { margin:0; background:#030508; color:#D9F9FF; font-family: Consolas, monospace; display:flex; flex-direction:column; height:100vh; }
+  header { padding:12px 20px; border-bottom:1px solid #00F3FF55; color:#00F3FF; letter-spacing:3px; }
+  #login, #chat { padding:20px; }
+  #chat { display:none; flex:1; flex-direction:column; min-height:0; }
+  input, textarea, button { background:#0a1218; color:#D9F9FF; border:1px solid #00F3FF55; padding:10px; font-family:inherit; }
+  button { color:#00F3FF; cursor:pointer; }
+  button:hover { border-color:#00F3FF; }
+  #log { flex:1; overflow-y:auto; padding:10px 0; white-space:pre-wrap; }
+  .user { color:#087DFF; }
+  .ai { color:#D9F9FF; }
+  .erro { color:#FF0055; }
+  #entrada { display:flex; gap:8px; }
+  #entrada textarea { flex:1; }
 </style>
 </head>
-<body data-state="idle">
+<body>
+<header>J.A.R.V.I.S.</header>
 
 <div id="login">
-  <form id="lf">
-    <div class="ring"><i></i><i></i><i></i><b>J.A.R.V.I.S.</b></div>
-    <h1 style="text-align:center">J.A.R.V.I.S.</h1>
-    <p>Identifique-se para continuar</p>
-    <input id="em" type="email" placeholder="e-mail" autocomplete="username" required style="margin-bottom:8px">
-    <input id="pw" type="password" placeholder="senha" autocomplete="current-password" required style="margin-bottom:12px">
-    <button type="submit" style="width:100%">ENTRAR</button>
-    <div id="err"></div>
-  </form>
+  <p>Entre com seu e-mail e senha do Supabase:</p>
+  <input id="email" type="email" placeholder="e-mail"><br><br>
+  <input id="senha" type="password" placeholder="senha"><br><br>
+  <button id="btn-entrar">Entrar</button>
+  <p id="erro-login" class="erro"></p>
 </div>
 
-<div id="app" hidden>
-  <header>
-    <b>J.A.R.V.I.S.</b>
-    <span id="conn" style="font-size:12px">● conectando</span>
-    <button id="out" style="padding:4px 10px;font-size:11px">SAIR</button>
-  </header>
-  <aside id="left" class="panel">
-    <h2>CONVERSAS</h2>
-    <button id="newc" style="margin-bottom:8px">+ NOVA</button>
-    <div id="convs"></div>
-  </aside>
-  <main id="mid">
-    <section class="panel" id="core">
-      <div>
-        <div id="reactor">
-          <svg viewBox="0 0 200 200" fill="none" stroke="#00f3ff">
-            <g class="r1" style="transform-origin:100px 100px"><circle cx="100" cy="100" r="92" stroke-width="2" stroke-dasharray="34 12 6 12"/></g>
-            <g class="r2" style="transform-origin:100px 100px"><circle cx="100" cy="100" r="76" stroke="#087dff" stroke-width="3" stroke-dasharray="60 20"/></g>
-            <g class="r3" style="transform-origin:100px 100px"><circle cx="100" cy="100" r="58" stroke-width="1.5" stroke-dasharray="4 8"/><circle cx="100" cy="42" r="3" fill="#00f3ff"/></g>
-            <circle cx="100" cy="100" r="40" stroke-opacity=".5"/>
-          </svg>
-          <div class="dot"></div>
-        </div>
-        <div id="stateTxt">PRONTO</div>
-      </div>
-    </section>
-    <section class="panel" style="flex:1">
-      <h2>COMUNICACAO</h2>
-      <div id="chat" aria-live="polite"></div>
-      <div id="inp" style="margin-top:8px">
-        <textarea id="msg" placeholder="Digite uma mensagem (Enter envia, Shift+Enter quebra linha)" maxlength="4000"></textarea>
-        <button id="send">ENVIAR</button>
-        <button id="mic" title="Ditar">●</button>
-        <button id="voice" title="Voz ligada/desligada">VOZ: ON</button>
-      </div>
-    </section>
-  </main>
-  <aside id="right" class="panel">
-    <h2>TELEMETRIA</h2>
-    <div class="stat"><span>Backend</span><span id="t_be">N/D</span></div>
-    <div class="stat"><span>Memoria do navegador</span><span id="t_mem">N/D</span></div>
-    <div class="stat"><span>Rede</span><span id="t_net">N/D</span></div>
-    <div class="stat"><span>Ultima resposta</span><span id="t_ms">N/D</span></div>
-    <div class="stat"><span>Modelo</span><span id="t_mod" style="font-size:10px">N/D</span></div>
-    <div class="stat"><span>Fatos na memoria</span><span id="t_fat">N/D</span></div>
-    <h2 style="margin-top:12px">TERMINAL DE EVENTOS</h2>
-    <div id="term"></div>
-  </aside>
-  <footer><span>J.A.R.V.I.S. v1.0 · nuvem Supabase</span><span id="clock"></span></footer>
+<div id="chat">
+  <div id="log"></div>
+  <div id="entrada">
+    <textarea id="mensagem" rows="2" placeholder="Fale com o J.A.R.V.I.S. (Enter envia)"></textarea>
+    <button id="btn-enviar">Enviar</button>
+  </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  const URL_ = 'https://rpfakvtncffwgrurhpyh.supabase.co';
-  const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwZmFrdnRuY2Zmd2dydXJocHloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTQzMTgsImV4cCI6MjExMzYzMDMxOH0.qq3TOUGdb7eeAaAPYyED52m8xEJirwtIH-Yf70Gu57o';
-  const sb = supabase.createClient(URL_, KEY);
-  const $ = id => document.getElementById(id);
-  let convId = null, busy = false;
+  // Estes dois valores vem do painel do Supabase: Project Settings > API.
+  // A chave publica (anon) pode ficar aqui; a chave da OpenRouter NAO.
+  const SUPABASE_URL = 'https://rpfakvtncffwgrurhpyh.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwZmFrdnRuY2Zmd2dydXJocHloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTQzMTgsImV4cCI6MjExMzYzMDMxOH0.qq3TOUGdb7eeAaAPYyED52m8xEJirwtIH-Yf70Gu57o';
 
-  function setState(s, t) { document.body.dataset.state = s; $('stateTxt').textContent = t; }
+  let token = null;
 
-  function log(txt, cls) {
-    const d = document.createElement('div');
-    if (cls) d.className = cls;
-    d.textContent = new Date().toLocaleTimeString('pt-BR') + '  ' + txt;
-    $('term').prepend(d);
-    while ($('term').children.length > 60) $('term').lastChild.remove();
-  }
-
-  function addMsg(role, text, meta, isErr) {
-    const d = document.createElement('div');
-    d.className = 'msg ' + role + (isErr ? ' err' : '');
-    d.textContent = text;
-    if (meta) { const s = document.createElement('small'); s.textContent = meta; d.appendChild(s); }
-    $('chat').appendChild(d);
-    $('chat').scrollTop = $('chat').scrollHeight;
-  }
-
-  async function loadConvs() {
-    const { data, error } = await sb.from('conversations').select('id,title').order('updated_at', { ascending: false }).limit(50);
-    if (error) { log('erro ao listar conversas', 'e'); return; }
-    $('convs').replaceChildren();
-    for (const c of data) {
-      const d = document.createElement('div');
-      d.className = 'conv' + (c.id === convId ? ' on' : '');
-      d.textContent = c.title;
-      d.onclick = () => openConv(c.id);
-      $('convs').appendChild(d);
+  async function entrar() {
+    const email = document.getElementById('email').value.trim();
+    const senha = document.getElementById('senha').value;
+    const erro = document.getElementById('erro-login');
+    erro.textContent = '';
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: senha }),
+    });
+    const data = await r.json();
+    if (!r.ok || !data.access_token) {
+      erro.textContent = 'Nao foi possivel entrar. Confira e-mail e senha.';
+      return;
     }
+    token = data.access_token;
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('chat').style.display = 'flex';
+    adicionar('J.A.R.V.I.S. online, senhor.', 'ai');
   }
 
-  async function openConv(id) {
-    convId = id;
-    $('chat').replaceChildren();
-    const { data, error } = await sb.from('messages').select('role,content,model,created_at').eq('conversation_id', id).order('created_at');
-    if (error) { log('erro ao abrir conversa', 'e'); return; }
-    for (const m of data) addMsg(m.role, m.content, m.role === 'assistant' && m.model ? m.model : null);
-    log('conversa carregada (' + data.length + ' mensagens)', 'k');
-    loadConvs();
+  function adicionar(texto, classe) {
+    const div = document.createElement('div');
+    div.className = classe;
+    div.textContent = texto; // textContent: nunca interpreta HTML
+    const log = document.getElementById('log');
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
   }
 
-  async function loadFacts() {
-    const { count } = await sb.from('memories').select('id', { count: 'exact', head: true });
-    $('t_fat').textContent = count == null ? 'N/D' : count;
-  }
-
-  async function send() {
-    if (busy) return;
-    const text = $('msg').value.trim();
-    if (!text) return;
-    busy = true; $('send').disabled = true; $('msg').value = '';
-    addMsg('user', text);
-    setState('thinking', 'PROCESSANDO');
-    log('mensagem enviada');
-    const t0 = performance.now();
+  async function enviar() {
+    const campo = document.getElementById('mensagem');
+    const texto = campo.value.trim();
+    if (!texto || !token) return;
+    campo.value = '';
+    adicionar('Senhor: ' + texto, 'user');
     try {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) throw new Error('Sessao expirada. Entre novamente.');
-      const r = await fetch(URL_ + '/functions/v1/jarvis-chat', {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/jarvis-chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token, 'apikey': KEY },
-        body: JSON.stringify({ message: text, conversation_id: convId }),
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'apikey': SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: texto }),
       });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || ('Erro ' + r.status));
-      convId = j.conversation_id || convId;
-      setState('speaking', 'RESPONDENDO');
-      addMsg('assistant', j.reply, j.model);
-      $('t_ms').textContent = Math.round(performance.now() - t0) + ' ms';
-      $('t_mod').textContent = j.model || 'N/D';
-      $('t_be').textContent = 'OK';
-      log('resposta de ' + (j.model || '?'), 'k');
-      speak(j.reply);
-      loadConvs(); loadFacts();
-      setTimeout(() => setState('idle', 'PRONTO'), 900);
+      const data = await r.json();
+      if (!r.ok) {
+        adicionar('Erro: ' + (data.error || r.status), 'erro');
+      } else {
+        adicionar(data.reply || '(sem resposta)', 'ai');
+      }
     } catch (e) {
-      addMsg('assistant', e.message, null, true);
-      log(e.message, 'e');
-      $('t_be').textContent = 'FALHA';
-      setState('error', 'ERRO');
-      setTimeout(() => setState('idle', 'PRONTO'), 2500);
-    }
-    busy = false; $('send').disabled = false; $('msg').focus();
-  }
-
-  function tele() {
-    const m = performance && performance.memory;
-    if (m) $('t_mem').textContent = Math.round(m.usedJSHeapSize / m.jsHeapSizeLimit * 100) + '%';
-    $('t_net').textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE';
-    $('clock').textContent = new Date().toLocaleString('pt-BR');
-  }
-
-  async function ping() {
-    try {
-      const r = await fetch(URL_ + '/auth/v1/health', { headers: { apikey: KEY } });
-      $('conn').textContent = r.ok ? '● conectado' : '● instavel';
-      $('conn').style.color = r.ok ? '#00f3ff' : '#ff0055';
-    } catch {
-      $('conn').textContent = '● sem conexao';
-      $('conn').style.color = '#ff0055';
+      adicionar('Nao consegui falar com o servidor.', 'erro');
     }
   }
 
-  async function enter() {
-    $('login').hidden = true;
-    $('app').hidden = false;
-    log('sessao iniciada', 'k');
-    tele(); setInterval(tele, 2000);
-    ping(); setInterval(ping, 20000);
-    loadConvs(); loadFacts();
-    $('msg').focus();
-  }
-
-  $('lf').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    $('err').textContent = '';
-    const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
-    if (error) { $('err').textContent = 'Falha no login: ' + error.message; return; }
-    enter();
+  document.getElementById('btn-entrar').onclick = entrar;
+  document.getElementById('btn-enviar').onclick = enviar;
+  document.getElementById('mensagem').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
   });
-
-  $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-  $('newc').onclick = () => { convId = null; $('chat').replaceChildren(); loadConvs(); $('msg').focus(); };
-  $('send').onclick = send;
-  $('msg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-
-  // ---- VOZ: leitura (saida) e ditado (entrada), recursos nativos do navegador ----
-  let voiceOn = true;
-  const synth = window.speechSynthesis;
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  function speak(text) {
-    if (!voiceOn || !synth || !text) return;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'pt-BR';
-    u.rate = 0.95;
-    u.pitch = 0.8;
-    u.onstart = () => setState('speaking', 'FALANDO');
-    u.onend = () => setState('idle', 'PRONTO');
-    u.onerror = () => setState('idle', 'PRONTO');
-    synth.speak(u);
-  }
-
-  $('voice').onclick = () => {
-    voiceOn = !voiceOn;
-    $('voice').textContent = 'VOZ: ' + (voiceOn ? 'ON' : 'OFF');
-    if (!voiceOn && synth) synth.cancel();
-    log('voz ' + (voiceOn ? 'ligada' : 'desligada'), 'k');
-  };
-
-  if (SR) {
-    const rec = new SR();
-    rec.lang = 'pt-BR';
-    rec.interimResults = false;
-    rec.continuous = false;
-    rec.onresult = (e) => { const t = e.results[0][0].transcript; $('msg').value = t; log('ditado: ' + t.slice(0, 40)); send(); };
-    rec.onerror = (e) => { log('ditado falhou: ' + e.error, 'e'); };
-    $('mic').onclick = () => { if (busy) return; try { rec.start(); } catch {} };
-  } else {
-    $('mic').disabled = true;
-    $('mic').title = 'Ditado nao disponivel neste navegador (use o Edge ou o Chrome)';
-  }
-
-  (async () => {
-    const { data: { session } } = await sb.auth.getSession();
-    if (session) enter();
-  })();
 </script>
 </body>
 </html>
